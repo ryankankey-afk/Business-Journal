@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centerline — Monday, November 30, 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0B0E14;
+    --surface:#12151F;
+    --surface-2:#171B27;
+    --border:#232838;
+    --text:#EDEFF3;
+    --text-dim:#8A93A6;
+    --text-faint:#565E70;
+    --accent:#4F7CFF;
+    --accent-soft:rgba(79,124,255,0.12);
+    --pos:#1FCB86;
+    --pos-soft:rgba(31,203,134,0.12);
+    --neg:#FF5C5C;
+    --neg-soft:rgba(255,92,92,0.12);
+    --kc:#D9A24B;
+    --kc-soft:rgba(217,162,75,0.12);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  /* Ticker tape — signature element */
+  .ticker-wrap{
+    background:#000;
+    border-bottom:1px solid var(--border);
+    overflow:hidden;
+    white-space:nowrap;
+    padding:9px 0;
+  }
+  .ticker{
+    display:inline-block;
+    animation:scroll 38s linear infinite;
+  }
+  .ticker-wrap:hover .ticker{ animation-play-state:paused; }
+  @keyframes scroll{
+    0%{ transform:translateX(0); }
+    100%{ transform:translateX(-50%); }
+  }
+  .ticker-item{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    padding:0 22px;
+    color:var(--text-dim);
+    border-right:1px solid var(--border);
+  }
+  .ticker-item b{ color:var(--text); font-weight:600; }
+  .up{ color:var(--pos); }
+  .down{ color:var(--neg); }
+
+  .wrap{ max-width:1040px; margin:0 auto; padding:0 24px; }
+
+  /* Masthead */
+  header.masthead{
+    padding:38px 0 26px;
+    border-bottom:1px solid var(--border);
+  }
+  .masthead-row{
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;
+  }
+  .brand{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:34px;
+    letter-spacing:-0.5px;
+  }
+  .brand span{ color:var(--accent); }
+  .tagline{
+    color:var(--text-dim);
+    font-size:14px;
+    margin-top:4px;
+  }
+  .meta{
+    text-align:right;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--text-faint);
+    line-height:1.7;
+  }
+  .meta .liveDot{
+    display:inline-block; width:6px; height:6px; border-radius:50%;
+    background:var(--pos); margin-right:6px;
+    box-shadow:0 0 0 3px var(--pos-soft);
+  }
+
+  /* Hero snapshot */
+  section.hero{ padding:32px 0 8px; }
+  .section-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    color:var(--text-faint);
+    text-transform:uppercase;
+    margin-bottom:14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-label::after{
+    content:''; flex:1; height:1px; background:var(--border);
+  }
+
+  .index-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:1px;
+    background:var(--border);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .index-card{
+    background:var(--surface);
+    padding:18px 18px 16px;
+  }
+  .index-name{ font-size:12.5px; color:var(--text-dim); margin-bottom:8px; }
+  .index-price{
+    font-family:'JetBrains Mono',monospace;
+    font-size:21px; font-weight:600;
+  }
+  .index-change{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px; margin-top:4px;
+  }
+
+  /* Chart panel */
+  .chart-panel{
+    margin-top:20px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+  }
+  .chart-panel-head{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;
+  }
+  .chart-title{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15px; }
+  .chart-sub{ font-size:12px; color:var(--text-faint); font-family:'JetBrains Mono',monospace; }
+  .chart-box{ height:220px; }
+
+  /* Watchlist */
+  .watchlist{
+    margin-top:20px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .watchlist-head{
+    padding:14px 18px; border-bottom:1px solid var(--border);
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px;
+  }
+  table.wl{ width:100%; border-collapse:collapse; }
+  table.wl td{ padding:11px 18px; font-size:13px; border-top:1px solid var(--border); }
+  table.wl tr:first-child td{ border-top:none; }
+  .wl-ticker{ font-family:'JetBrains Mono',monospace; font-weight:600; }
+  .wl-name{ color:var(--text-dim); }
+  .wl-price{ font-family:'JetBrains Mono',monospace; text-align:right; }
+  .wl-change{ font-family:'JetBrains Mono',monospace; text-align:right; width:90px; }
+
+  /* News sections */
+  .news-grid{
+    margin-top:36px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+  }
+  .news-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+  }
+  .news-card.kc{ grid-column:1 / -1; border-color:#2A2415; }
+  .news-card-head{
+    display:flex; align-items:center; gap:8px; margin-bottom:14px;
+  }
+  .badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px; letter-spacing:0.5px;
+    padding:3px 8px; border-radius:5px;
+    background:var(--accent-soft); color:var(--accent);
+  }
+  .badge.kc{ background:var(--kc-soft); color:var(--kc); }
+  .news-card-title{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15px; }
+  .news-item{
+    padding:11px 0; border-top:1px solid var(--border);
+  }
+  .news-item:first-child{ border-top:none; padding-top:0; }
+  .news-item a{
+    color:var(--text); text-decoration:none; font-size:13.5px; font-weight:500;
+    display:block; margin-bottom:3px;
+  }
+  .news-item a:hover{ color:var(--accent); }
+  .news-source{ font-size:11px; color:var(--text-faint); font-family:'JetBrains Mono',monospace; }
+
+  .kc-flex{ display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+
+  footer{
+    margin-top:44px; padding:22px 0 40px;
+    border-top:1px solid var(--border);
+    font-size:11.5px; color:var(--text-faint);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  @media (max-width:720px){
+    .index-grid{ grid-template-columns:repeat(2,1fr); }
+    .news-grid{ grid-template-columns:1fr; }
+    .kc-flex{ grid-template-columns:1fr; }
+    .masthead-row{ flex-direction:column; align-items:flex-start; }
+    .meta{ text-align:left; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .ticker{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="ticker-wrap">
+    <div class="ticker">
+      
+      <span class="ticker-item"><b>S&P 500</b> 7,344.73 <span class="up">▲ +0.65%</span></span>
+      
+      <span class="ticker-item"><b>Dow Jones</b> 50,823.73 <span class="up">▲ +0.10%</span></span>
+      
+      <span class="ticker-item"><b>Nasdaq</b> 24,479.21 <span class="up">▲ +1.45%</span></span>
+      
+      <span class="ticker-item"><b>10-Yr Yield</b> 4.92% <span class="down">▼ -0.26%</span></span>
+      
+      <span class="ticker-item"><b>VIX</b> 21.96 <span class="down">▼ -7.77%</span></span>
+      
+      <span class="ticker-item"><b>US Dollar Idx</b> 104.42 <span class="up">▲ +0.40%</span></span>
+      
+      <span class="ticker-item"><b>Crude Oil</b> 82.44 <span class="down">▼ -0.77%</span></span>
+      
+      <span class="ticker-item"><b>Gold</b> 3,635.90 <span class="down">▼ -0.10%</span></span>
+      
+      
+      <span class="ticker-item"><b>S&P 500</b> 7,344.73 <span class="up">▲ +0.65%</span></span>
+      
+      <span class="ticker-item"><b>Dow Jones</b> 50,823.73 <span class="up">▲ +0.10%</span></span>
+      
+      <span class="ticker-item"><b>Nasdaq</b> 24,479.21 <span class="up">▲ +1.45%</span></span>
+      
+      <span class="ticker-item"><b>10-Yr Yield</b> 4.92% <span class="down">▼ -0.26%</span></span>
+      
+      <span class="ticker-item"><b>VIX</b> 21.96 <span class="down">▼ -7.77%</span></span>
+      
+      <span class="ticker-item"><b>US Dollar Idx</b> 104.42 <span class="up">▲ +0.40%</span></span>
+      
+      <span class="ticker-item"><b>Crude Oil</b> 82.44 <span class="down">▼ -0.77%</span></span>
+      
+      <span class="ticker-item"><b>Gold</b> 3,635.90 <span class="down">▼ -0.10%</span></span>
+      
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header class="masthead">
+      <div class="masthead-row">
+        <div>
+          <div class="brand">CENTER<span>LINE</span></div>
+          <div class="tagline">Markets · Missouri &amp; Kansas City · The World — before your coffee's done.</div>
+        </div>
+        <div class="meta">
+          <div><span class="liveDot"></span>Monday, November 30, 2026</div>
+          <div>Updated 6:38 PM CT</div>
+          <div style="margin-top:6px;"><a href="index.html" style="color:var(--accent); text-decoration:none;">View Archive →</a></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="section-label">U.S. Markets</div>
+      <div class="index-grid">
+        
+        <div class="index-card">
+          <div class="index-name">S&P 500</div>
+          <div class="index-price">7,344.73</div>
+          <div class="index-change up">▲ +0.65%</div>
+        </div>
+        
+        <div class="index-card">
+          <div class="index-name">Dow Jones</div>
+          <div class="index-price">50,823.73</div>
+          <div class="index-change up">▲ +0.10%</div>
+        </div>
+        
+        <div class="index-card">
+          <div class="index-name">Nasdaq</div>
+          <div class="index-price">24,479.21</div>
+          <div class="index-change up">▲ +1.45%</div>
+        </div>
+        
+        <div class="index-card">
+          <div class="index-name">10-Yr Yield</div>
+          <div class="index-price">4.92%</div>
+          <div class="index-change down">▼ -0.26%</div>
+        </div>
+        
+        <div class="index-card">
+          <div class="index-name">VIX</div>
+          <div class="index-price">21.96</div>
+          <div class="index-change down">▼ -7.77%</div>
+        </div>
+        
+        <div class="index-card">
+          <div class="index-name">US Dollar Idx</div>
+          <div class="index-price">104.42</div>
+          <div class="index-change up">▲ +0.40%</div>
+        </div>
+        
+        <div class="index-card">
+          <div class="index-name">Crude Oil</div>
+          <div class="index-price">82.44</div>
+          <div class="index-change down">▼ -0.77%</div>
+        </div>
+        
+        <div class="index-card">
+          <div class="index-name">Gold</div>
+          <div class="index-price">3,635.90</div>
+          <div class="index-change down">▼ -0.10%</div>
+        </div>
+        
+      </div>
+
+      <div class="chart-panel">
+        <div class="chart-panel-head">
+          <div class="chart-title">S&amp;P 500 — 5 Day</div>
+          <div class="chart-sub">Mon 9:30AM → Mon 3:30PM</div>
+        </div>
+        <div class="chart-box"><canvas id="spxChart"></canvas></div>
+      </div>
+
+      <div class="watchlist">
+        <div class="watchlist-head">Stocks to Watch</div>
+        <table class="wl">
+          
+          <tr>
+            <td class="wl-ticker">AAPL</td>
+            <td class="wl-name">Apple</td>
+            <td class="wl-price">354.00</td>
+            <td class="wl-change down">▼ -1.27%</td>
+          </tr>
+          
+          <tr>
+            <td class="wl-ticker">MSFT</td>
+            <td class="wl-name">Microsoft</td>
+            <td class="wl-price">487.20</td>
+            <td class="wl-change down">▼ -1.15%</td>
+          </tr>
+          
+          <tr>
+            <td class="wl-ticker">NVDA</td>
+            <td class="wl-name">NVIDIA</td>
+            <td class="wl-price">152.55</td>
+            <td class="wl-change up">▲ +1.37%</td>
+          </tr>
+          
+          <tr>
+            <td class="wl-ticker">AMZN</td>
+            <td class="wl-name">Amazon</td>
+            <td class="wl-price">258.74</td>
+            <td class="wl-change up">▲ +1.82%</td>
+          </tr>
+          
+          <tr>
+            <td class="wl-ticker">GOOGL</td>
+            <td class="wl-name">Alphabet</td>
+            <td class="wl-price">295.16</td>
+            <td class="wl-change up">▲ +7.35%</td>
+          </tr>
+          
+          <tr>
+            <td class="wl-ticker">TSLA</td>
+            <td class="wl-name">Tesla</td>
+            <td class="wl-price">413.73</td>
+            <td class="wl-change up">▲ +3.43%</td>
+          </tr>
+          
+          <tr>
+            <td class="wl-ticker">JPM</td>
+            <td class="wl-name">JPMorgan Chase</td>
+            <td class="wl-price">322.31</td>
+            <td class="wl-change down">▼ -0.20%</td>
+          </tr>
+          
+        </table>
+      </div>
+    </section>
+
+    <section class="news-grid">
+      <div class="news-card">
+        <div class="news-card-head">
+          <span class="badge">NATIONAL</span>
+          <span class="news-card-title">Business &amp; Economy</span>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.cnbc.com/2026/11/30/netflix-pam-abdy-mike-de-luca-film-label.html" target="_blank" rel="noopener">Netflix taps seasoned WBD execs for new film label</a>
+          <div class="news-source">CNBC</div>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.cnbc.com/2026/11/29/hunger-games-thanksgiving-box-office-2026.html" target="_blank" rel="noopener">'Hunger Games' feasts at lackluster Thanksgiving box office</a>
+          <div class="news-source">CNBC</div>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.cnbc.com/2026/11/29/netflix-gaming-strategy.html" target="_blank" rel="noopener">Netflix's gaming strategy is maturing. Will it pay off?</a>
+          <div class="news-source">CNBC</div>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.cnbc.com/2026/11/27/black-friday-2026-inflation-value-deals.html" target="_blank" rel="noopener">Inflation has shoppers hunting for value. That bodes well for Black Friday</a>
+          <div class="news-source">CNBC</div>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.cnbc.com/2026/11/26/micro-drama-apps-hollywood-vertical-video.html" target="_blank" rel="noopener">Microdrama apps chase profits as Hollywood moves into short-form, vertical video</a>
+          <div class="news-source">CNBC</div>
+        </div>
+        
+      </div>
+
+      <div class="news-card">
+        <div class="news-card-head">
+          <span class="badge">WORLD</span>
+          <span class="news-card-title">International</span>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.bbc.co.uk/news/articles/cmly52nyq0ldo?at_medium=RSS&at_campaign=rss" target="_blank" rel="noopener">Spain's right wing seeks coalition as PM resigns as party leader over election loss</a>
+          <div class="news-source">BBC World</div>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.bbc.co.uk/news/articles/c9kgmz28x484o?at_medium=RSS&at_campaign=rss" target="_blank" rel="noopener">What Spain's election means for Europe</a>
+          <div class="news-source">BBC World</div>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.bbc.co.uk/news/articles/ckjre0jn2y9zo?at_medium=RSS&at_campaign=rss" target="_blank" rel="noopener">Ex-president Duterte pleads not guilty as his crimes against humanity trial opens</a>
+          <div class="news-source">BBC World</div>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.bbc.co.uk/news/articles/ck0531v1551yo?at_medium=RSS&at_campaign=rss" target="_blank" rel="noopener">Estonia's border shutdown with Russia poses dilemma for families</a>
+          <div class="news-source">BBC World</div>
+        </div>
+        
+        <div class="news-item">
+          <a href="https://www.bbc.co.uk/news/articles/cm2l5pxvw0xlo?at_medium=RSS&at_campaign=rss" target="_blank" rel="noopener">New Israeli government is opportunity for reset, Unrwa chief tells BBC</a>
+          <div class="news-source">BBC World</div>
+        </div>
+        
+      </div>
+
+      <div class="news-card kc">
+        <div class="news-card-head">
+          <span class="badge kc">HOME TURF</span>
+          <span class="news-card-title">Missouri &amp; Kansas City</span>
+        </div>
+        <div class="kc-flex">
+          <div>
+            
+            <div class="news-item">
+              <a href="https://www.kshb.com/science-and-tech/artificial-intelligence/nvidia-and-others-unveil-plans-for-ai-factory-build-out-in-israel" target="_blank" rel="noopener">Nvidia and others unveil plans for AI factory build-out in Israel</a>
+              <div class="news-source">KSHB 41</div>
+            </div>
+            
+            <div class="news-item">
+              <a href="https://www.kshb.com/news/local-news/kansas/johnson-county/the-story-must-continue-steamboat-arabia-museum-closes-after-35-years-in-the-river-market-eyes-new-home" target="_blank" rel="noopener">'The story must continue': Steamboat Arabia Museum closes after 35 years in the River Market, eyes new home</a>
+              <div class="news-source">KSHB 41</div>
+            </div>
+            
+            <div class="news-item">
+              <a href="https://www.kshb.com/news/local-news/jury-finds-2-men-guilty-of-involuntary-servitude-of-kansas-city-kansas-girl" target="_blank" rel="noopener">Jury finds 2 men guilty of involuntary servitude of Kansas City, Kansas, girl</a>
+              <div class="news-source">KSHB 41</div>
+            </div>
+            
+          </div>
+          <div>
+            
+            <div class="news-item">
+              <a href="https://www.kshb.com/news/local-news/missouri/kansas-city/kansas-city-says-september-2028-reopening-date-for-i-670-is-a-hard-deadline" target="_blank" rel="noopener">Kansas City says September 2028 reopening date for I-670 is a 'hard deadline'</a>
+              <div class="news-source">KSHB 41</div>
+            </div>
+            
+            <div class="news-item">
+              <a href="https://www.kshb.com/news/crime/murder-charges-filed-in-2025-shooting-that-killed-2-injured-3-in-downtown-kansas-city" target="_blank" rel="noopener">Murder charges filed in 2025 shooting that killed 2, injured 3 in downtown Kansas City</a>
+              <div class="news-source">KSHB 41</div>
+            </div>
+            
+            <div class="news-item">
+              <a href="https://www.kshb.com/politics/democrats-get-post-dlection-boost-as-americans-remain-negative-on-economy" target="_blank" rel="noopener">Democrats get post-election boost as Americans remain negative on economy</a>
+              <div class="news-source">KSHB 41</div>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>Market data via Yahoo Finance · News via public RSS feeds · Auto-generated, not investment advice.</div>
+      <div>Next update tomorrow 7:00 AM CT</div>
+    </footer>
+  </div>
+
+<script>
+  const ctx = document.getElementById('spxChart').getContext('2d');
+  const labels = ["Mon 9:30AM", "Mon 10:00AM", "Mon 10:30AM", "Mon 11:00AM", "Mon 11:30AM", "Mon 12:00PM", "Mon 12:30PM", "Mon 1:00PM", "Mon 1:30PM", "Mon 2:00PM", "Mon 2:30PM", "Mon 3:00PM", "Mon 3:30PM", "Tue 9:30AM", "Tue 10:00AM", "Tue 10:30AM", "Tue 11:00AM", "Tue 11:30AM", "Tue 12:00PM", "Tue 12:30PM", "Tue 1:00PM", "Tue 1:30PM", "Tue 2:00PM", "Tue 2:30PM", "Tue 3:00PM", "Tue 3:30PM", "Wed 9:30AM", "Wed 10:00AM", "Wed 10:30AM", "Wed 11:00AM", "Wed 11:30AM", "Wed 12:00PM", "Wed 12:30PM", "Wed 1:00PM", "Wed 1:30PM", "Wed 2:00PM", "Wed 2:30PM", "Wed 3:00PM", "Wed 3:30PM", "Fri 9:30AM", "Fri 10:00AM", "Fri 10:30AM", "Fri 11:00AM", "Fri 11:30AM", "Fri 12:00PM", "Fri 12:30PM", "Mon 9:30AM", "Mon 10:00AM", "Mon 10:30AM", "Mon 11:00AM", "Mon 11:30AM", "Mon 12:00PM", "Mon 12:30PM", "Mon 1:00PM", "Mon 1:30PM", "Mon 2:00PM", "Mon 2:30PM", "Mon 3:00PM", "Mon 3:30PM"];
+  const data = [7229.51, 7277.96, 7260.25, 7257.93, 7252.39, 7244.12, 7237.75, 7253.19, 7228.78, 7252.92, 7241.09, 7262.46, 7236.85, 7214.09, 7164.1, 7161.28, 7161.4, 7157.34, 7202.92, 7208.49, 7204.16, 7186.27, 7201.79, 7176.73, 7175.73, 7202.45, 7050.15, 7001.21, 7006.4, 7014.0, 7032.19, 7083.69, 7124.19, 7164.51, 7171.22, 7193.37, 7170.88, 7171.2, 7182.73, 7215.57, 7245.17, 7267.99, 7269.5, 7281.03, 7284.08, 7304.1, 7324.8, 7320.93, 7331.71, 7326.77, 7334.63, 7340.36, 7360.68, 7357.17, 7342.84, 7350.02, 7345.34, 7350.03, 7338.35];
+  const isUp = data[data.length-1] >= data[0];
+  const lineColor = isUp ? '#1FCB86' : '#FF5C5C';
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: data,
+        borderColor: lineColor,
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.3,
+        fill: true,
+        backgroundColor: (ctx) => {
+          const g = ctx.chart.ctx.createLinearGradient(0,0,0,220);
+          g.addColorStop(0, lineColor + '33');
+          g.addColorStop(1, lineColor + '00');
+          return g;
+        }
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display:false }, tooltip: { mode:'index', intersect:false } },
+      scales: {
+        x: { grid:{ display:false }, ticks:{ color:'#565E70', font:{ family:'JetBrains Mono', size:10 } } },
+        y: { grid:{ color:'#1B2030' }, ticks:{ color:'#565E70', font:{ family:'JetBrains Mono', size:10 } } }
+      }
+    }
+  });
+</script>
+</body>
+</html>
